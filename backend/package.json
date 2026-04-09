@@ -1,23 +1,30 @@
 {
-  "name": "backend",
+  "name": "fairhire-backend",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "AI-powered unbiased hiring backend",
+  "main": "server.js",
+  "type": "module",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev": "nodemon server.js",
+    "start": "node server.js"
   },
-  "keywords": [],
+  "keywords": [
+    "ai",
+    "hiring",
+    "backend",
+    "fairness",
+    "hackathon"
+  ],
   "author": "",
   "license": "ISC",
-  "type": "module",
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.82.0",
     "cors": "^2.8.6",
     "dotenv": "^17.4.0",
     "express": "^5.2.1",
     "groq-sdk": "^1.1.2",
     "mongoose": "^9.4.1",
-    "openai": "^6.33.0"
+    "multer": "^1.4.5-lts.1",
+    "pdf-parse": "^1.1.4"
   },
   "devDependencies": {
     "nodemon": "^3.1.14"

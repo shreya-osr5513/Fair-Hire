@@ -3,7 +3,7 @@ import { getQuestions } from "../controllers/questionController.js";
 
 const router = express.Router();
 
-// POST → generate questions based on role
-router.post("/generate-questions", getQuestions);
+// 🔹 Generate Questions
+router.post("/questions", getQuestions);
 
 export default router;

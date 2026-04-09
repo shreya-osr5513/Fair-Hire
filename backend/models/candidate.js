@@ -7,9 +7,29 @@ const candidateSchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
+
     answers: {
       type: [String],
       required: true,
+    },
+
+    // 🔥 NEW: Resume text (parsed from PDF)
+    resumeText: {
+      type: String,
+      default: "",
+    },
+
+    // 🔥 NEW: Anonymous ID (bias-free evaluation)
+    anonId: {
+      type: String,
+      unique: true,
+    },
+
+    // 🔥 OPTIONAL (future use)
+    status: {
+      type: String,
+      enum: ["Pending", "Evaluated"],
+      default: "Pending",
     },
   },
   { timestamps: true }

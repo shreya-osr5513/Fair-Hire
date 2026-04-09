@@ -3,7 +3,7 @@ import { submitAnswer } from "../controllers/candidateController.js";
 
 const router = express.Router();
 
-// POST → submit answers + get evaluation
-router.post("/submit-answer", submitAnswer);
+// 🔹 Submit Answers (Knowledge Evaluation)
+router.post("/submitAnswer", submitAnswer);
 
 export default router;

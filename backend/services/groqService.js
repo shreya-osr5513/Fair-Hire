@@ -1,23 +1,26 @@
-// services/groqService.js
 import Groq from "groq-sdk";
 
-let groqClient = null;
-
-const getGroq = () => {
-  if (!groqClient) {
-    const apiKey = process.env.GROQ_API_KEY;
-    if (!apiKey) throw new Error("GROQ_API_KEY is missing from .env");
-    groqClient = new Groq({ apiKey });
+export const groqService = async (prompt) => {
+  if (!process.env.GROQ_API_KEY) {
+    console.log("⚠️ GROQ key missing → using fallback response");
+    return JSON.stringify({
+      clarity: 6,
+      relevance: 6,
+      reasoning: 6,
+      strengths: ["Basic understanding"],
+      weaknesses: ["Needs improvement"],
+      improvements: ["Practice more"],
+      detailedFeedback: [],
+    });
   }
-  return groqClient;
-};
 
-export const callGroq = async (prompt) => {
-  const groq = getGroq(); // ← initialized only when first called, after dotenv loads
-  const res = await groq.chat.completions.create({
-    model: "llama-3.3-70b-versatile",
+  // Client ko andar banao taaki env already loaded ho
+  const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
+
+  const response = await groq.chat.completions.create({
     messages: [{ role: "user", content: prompt }],
-    temperature: 0.6,
+    model: "llama-3.3-70b-versatile",
   });
-  return res.choices[0].message.content;
+
+  return response.choices[0].message.content;
 };

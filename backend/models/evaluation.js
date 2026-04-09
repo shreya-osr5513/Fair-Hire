@@ -8,33 +8,63 @@ const evaluationSchema = new mongoose.Schema(
       required: true,
     },
 
-    // Core scoring
-    clarity: Number,
-    relevance: Number,
-    reasoning: Number,
-    finalScore: Number,
+    // 🔥 Core scoring
+    clarity: {
+      type: Number,
+      min: 0,
+      max: 10,
+    },
+    relevance: {
+      type: Number,
+      min: 0,
+      max: 10,
+    },
+    reasoning: {
+      type: Number,
+      min: 0,
+      max: 10,
+    },
+    finalScore: {
+      type: Number,
+      index: true, // 🔥 for ranking queries
+    },
 
-    // AI explanation
+    // 🔥 AI explanation
     explanation: [String],
-    confidence: Number,
+    confidence: {
+      type: Number,
+      min: 0,
+      max: 1,
+    },
 
-    // Decision
+    // 🔥 Decision
     decision: {
       type: String,
       enum: ["Selected", "Rejected", "Borderline"],
+      index: true,
     },
     reason: String,
     improvements: [String],
 
-    // 🔥 Bias + fairness tracking (VERY IMPORTANT)
+    // 🔥 Bias + fairness tracking (CORE FEATURE)
     biasAdjusted: {
       type: Boolean,
       default: false,
+      index: true,
     },
 
     fairnessScore: {
       type: Number,
-      default: 1, // 1 = fully fair, <1 = adjusted
+      default: 1,
+      min: 0,
+      max: 1,
+    },
+
+    // 🔥 NEW: Bias flags (VERY IMPACTFUL FOR DEMO)
+    biasFlags: {
+      gender: { type: Boolean, default: false },
+      college: { type: Boolean, default: false },
+      name: { type: Boolean, default: false },
     },
   },
   { timestamps: true }

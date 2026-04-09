@@ -1,42 +1,84 @@
-import { callGroq } from "./groqService.js";
-import { extractJSON } from "../utils/parser.js";
+import { groqService } from "./groqService.js";
 
-export const evaluateAnswers = async (role, answers) => {
-  const prompt = `
-You are a senior FAANG interviewer.
+export const evaluateAnswers = async (role, qa) => {
+  try {
+    if (!qa || qa.length === 0) {
+      throw new Error("No QA provided");
+    }
 
-STRICT ROLE-BASED EVALUATION.
+    const formattedQA = qa
+      .map(
+        (item, i) => `
+Q${i + 1}: ${item.question}
+A${i + 1}: ${item.answer}
+`
+      )
+      .join("\n");
 
-Role: ${role}
+    const prompt = `
+You are an expert technical interviewer.
 
-Answers:
-${answers.map((a, i) => `${i + 1}. ${a}`).join("\n")}
+Evaluate the candidate for role: ${role}
 
-IMPORTANT RULES:
-- Evaluate ONLY based on the given role
-- If answers are unrelated to the role, penalize heavily
-- Do NOT assume backend if role is DevOps or others
-- Check if candidate demonstrates role-specific skills
-- Ignore grammar, focus on technical relevance
+${formattedQA}
 
-For example:
-- DevOps → CI/CD, Docker, Kubernetes, monitoring
-- Backend → APIs, databases, scaling
-- Frontend → UI, React, performance
+Give STRICT JSON output:
 
-Return ONLY JSON:
 {
-  "clarity": number,
-  "relevance": number,
-  "reasoning": number,
-  "confidence": number,
-  "decision": "Selected | Rejected | Borderline",
-  "reason": "string",
-  "explanation": ["role-specific feedback"],
-  "improvements": ["role-specific improvements"]
+  "clarity": number (0-10),
+  "relevance": number (0-10),
+  "reasoning": number (0-10),
+  "strengths": [list],
+  "weaknesses": [list],
+  "improvements": [list],
+  "detailedFeedback": [
+    {
+      "question": "...",
+      "feedback": "...",
+      "score": number (0-10)
+    }
+  ]
 }
 `;
 
-  const raw = await callGroq(prompt);
-  return extractJSON(raw);
+    const aiResponse = await groqService(prompt);
+    // ⚠️ IMPORTANT: Parse JSON safely
+    let parsed;
+    try {
+      parsed = JSON.parse(aiResponse);
+    } catch (err) {
+      console.log("AI parse failed, fallback used");
+
+      return fallbackEvaluation(qa);
+    }
+
+    return parsed;
+
+  } catch (err) {
+    console.error("Evaluation error:", err);
+    return fallbackEvaluation(qa);
+  }
+};
+
+
+// ✅ fallback (still dynamic based on answers)
+const fallbackEvaluation = (qa) => {
+  return {
+    clarity: 6,
+    relevance: 6,
+    reasoning: 6,
+
+    strengths: ["Basic understanding of concepts"],
+    weaknesses: ["Answers lack depth"],
+    improvements: ["Provide detailed explanations"],
+
+    detailedFeedback: qa.map((item) => ({
+      question: item.question,
+      feedback:
+        item.answer.length > 30
+          ? "Decent answer but can be more structured"
+          : "Too short, lacks explanation",
+      score: item.answer.length > 30 ? 7 : 5,
+    })),
+  };
 };

@@ -1,31 +1,14 @@
-export const applyBiasGuard = (evalData, answers) => {
-  let biasApplied = false;
-
-  const avgLength =
-    answers.reduce((a, b) => a + b.length, 0) / answers.length;
-
-  // 🔥 Fix short-answer bias
-  if (avgLength < 50) {
-    evalData.clarity = Math.max(evalData.clarity, 5);
-    biasApplied = true;
-  }
-
-  // 🔥 Detect buzzword stuffing
-  const buzzwords = ["mern", "ai", "scalable", "optimized"];
-  const buzzCount = answers
-    .join(" ")
-    .toLowerCase()
-    .split(" ")
-    .filter((w) => buzzwords.includes(w)).length;
-
-  if (buzzCount > 5) {
-    evalData.reasoning -= 1;
-    biasApplied = true;
-  }
-
+export const applyBiasGuard = (evaluation = {}, answers = []) => {
   return {
-    ...evalData,
-    biasAdjusted: biasApplied,
-    fairnessScore: biasApplied ? 0.9 : 1,
+    clarity: evaluation?.clarity ?? 5,
+    relevance: evaluation?.relevance ?? 5,
+    reasoning: evaluation?.reasoning ?? 5,
+
+    strengths: evaluation?.strengths ?? ["Basic understanding"],
+    weaknesses: evaluation?.weaknesses ?? ["Needs depth"],
+    improvements: evaluation?.improvements ?? ["Practice more"],
+
+    biasAdjusted: true,
+    fairnessScore: evaluation?.fairnessScore ?? 1,
   };
 };

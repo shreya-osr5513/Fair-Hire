@@ -4,68 +4,70 @@ import Evaluation from "../models/evaluation.js";
 import { evaluateAnswers } from "../services/evaluationService.js";
 import { applyBiasGuard } from "../services/biasGuardService.js";
 import { calculateScore } from "../services/scoringService.js";
-import { buildExplanation } from "../services/explainService.js";
 import { createAuditLog } from "../services/auditService.js";
+import { buildKnowledgeReport } from "../services/reportService.js";
 
 export const submitAnswer = async (req, res) => {
   try {
-    const { role, answers } = req.body;
+    const { role, qa } = req.body;
 
-    if (!role || !answers || !Array.isArray(answers)) {
-      // 8️⃣ Response
-      res.status(200).json({
-        message: "Evaluation complete",
-        data: evaluation,
-        explanation,
-
-        // 🔥 ADD THIS (fairness highlight)
-        fairness: {
-          score: evaluation.fairnessScore,
-          biasHandled: evaluation.biasAdjusted,
-          note: "We actively reduce bias by focusing on technical depth instead of language fluency."
-        }
+    // ✅ VALIDATION
+    if (!role || !qa || !Array.isArray(qa) || qa.length === 0) {
+      return res.status(400).json({
+        message: "Invalid input: role and QA required",
       });
     }
 
-    // 1️⃣ Save candidate
-    const candidate = await Candidate.create({ role, answers });
+    // ✅ Extract answers only
+    const answers = qa.map((item) => item.answer);
 
-    // 2️⃣ AI Evaluation
-    const aiEvaluation = await evaluateAnswers(role, answers);
+    const anonId = "CAND-" + Date.now();
 
-    // 3️⃣ Bias correction
+    // ✅ Save candidate
+    const candidate = await Candidate.create({
+      role,
+      answers,
+      anonId,
+    });
+
+    // ✅ AI Evaluation (SAFE)
+    const aiEvaluation = (await evaluateAnswers(role, qa)) || {};
+
+    // ✅ Bias Guard (SAFE)
     const unbiasedEval = applyBiasGuard(aiEvaluation, answers);
 
-    // 4️⃣ Final score
+    // ✅ Final Score
     const finalScore = calculateScore(unbiasedEval);
 
-    // 5️⃣ Explanation
-    const explanation = buildExplanation(unbiasedEval, role);
-
-    // 6️⃣ Save evaluation
+    // ✅ Save evaluation
     const evaluation = await Evaluation.create({
       candidateId: candidate._id,
       ...unbiasedEval,
       finalScore,
     });
 
-    // 7️⃣ Audit log (VERY IMPORTANT)
+    // ✅ Audit log
     await createAuditLog({
       candidateId: candidate._id,
-      rawAnswers: answers,
+      rawAnswers: qa,
       aiRaw: JSON.stringify(aiEvaluation),
       finalEvaluation: evaluation,
     });
 
-    // 8️⃣ Response
+    // ✅ Final clean report
+    const report = buildKnowledgeReport(evaluation);
+
     res.status(200).json({
-      message: "Evaluation complete",
-      data: evaluation,
-      explanation,
+      message: "Knowledge evaluation complete",
+      report,
     });
 
   } catch (error) {
     console.error("🔥 ERROR:", error);
-    res.status(500).json({ error: error.message });
+
+    res.status(500).json({
+      message: "Server error",
+      error: error.message,
+    });
   }
 };

@@ -1,28 +1,83 @@
-import { callGroq } from "./groqService.js";
+import { groqService } from "./groqService.js";
 import { extractJSON } from "../utils/parser.js";
 import { ROLE_SKILLS } from "../utils/skills.js";
 
 export const generateQuestions = async (role) => {
   const skills = ROLE_SKILLS[role] || ["General Programming"];
 
-  const prompt = `
+const prompt = `
+You are a senior technical interviewer.
+
 Generate 5 interview questions for role: ${role}
 
-Focus skills:
-${skills.join(", ")}
+STRICT RULES:
+- Return ONLY valid JSON
+- Do NOT add explanation text
+- Do NOT add markdown
+- Do NOT add comments
 
-Rules:
-- Cover multiple skills
-- Real-world problems only
+Return EXACTLY in this format:
 
-Return JSON:
 {
   "questions": [
-    { "skill": "string", "question": "string" }
+    {
+      "skill": "string",
+      "question": "string",
+      "difficulty": "Easy | Medium | Hard"
+    }
   ]
 }
 `;
 
-  const raw = await callGroq(prompt);
-  return extractJSON(raw);
+  let raw;
+
+  // 🔥 1. RETRY LOGIC
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      raw = await groqService(prompt);
+      const parsed = extractJSON(raw);
+
+      // ✅ Validate structure
+      if (
+        parsed &&
+        Array.isArray(parsed.questions) &&
+        parsed.questions.length > 0
+      ) {
+        return parsed;
+      }
+    } catch (error) {
+      console.warn(`⚠️ Question generation attempt ${attempt + 1} failed`);
+    }
+  }
+
+  // 🔥 2. FALLBACK (NEVER BREAK SYSTEM)
+  return {
+    questions: [
+      {
+        skill: "General",
+        question:
+          "Explain a real-world project you worked on and the challenges you faced.",
+      },
+      {
+        skill: "Problem Solving",
+        question:
+          "How would you approach debugging a failing production system?",
+      },
+      {
+        skill: "Design",
+        question:
+          "Design a scalable system for handling large amounts of data.",
+      },
+      {
+        skill: "Optimization",
+        question:
+          "How do you improve performance in an existing application?",
+      },
+      {
+        skill: "Best Practices",
+        question:
+          "What coding practices do you follow to ensure maintainability?",
+      },
+    ],
+  };
 };
